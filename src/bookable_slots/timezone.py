@@ -26,16 +26,17 @@ def materialize(day: date, hour: int, minute: int, tz: ZoneInfo) -> datetime | N
     (a spring-forward gap). Ambiguous fall-back times resolve to the earlier instant.
     """
     local = datetime(day.year, day.month, day.day, hour, minute, tzinfo=tz, fold=0)
+    utc = local.astimezone(UTC)
     # A nonexistent (gap) wall-clock time does not survive a round-trip through UTC:
     # zoneinfo maps it to a real instant whose local rendering differs from the input.
-    round_tripped = local.astimezone(UTC).astimezone(tz)
+    round_tripped = utc.astimezone(tz)
     if (round_tripped.year, round_tripped.month, round_tripped.day) != (
         day.year,
         day.month,
         day.day,
     ) or (round_tripped.hour, round_tripped.minute) != (hour, minute):
         return None
-    return local.astimezone(UTC)
+    return utc
 
 
 def to_utc_iso(instant: datetime) -> str:

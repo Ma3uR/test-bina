@@ -15,7 +15,13 @@ from .timezone import to_local_iso, to_utc_iso
 
 
 def _overlaps(slot: CandidateSlot, booking: Booking) -> bool:
-    """Half-open overlap: true if the slot intersects the booking by any amount."""
+    """Half-open overlap: true if the slot intersects the booking by any amount.
+
+    A zero-duration booking has empty extent and intersects nothing, so it never
+    blocks a slot (even when its instant falls inside one).
+    """
+    if booking.start >= booking.end:
+        return False
     return booking.start < slot.end and booking.end > slot.start
 
 

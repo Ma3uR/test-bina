@@ -64,9 +64,17 @@ def test_booking_spanning_multiple_slots_removes_all_of_them() -> None:
     assert starts == ["10:30", "11:00", "11:30"]
 
 
-def test_zero_duration_booking_removes_nothing() -> None:
+def test_zero_duration_booking_at_boundary_removes_nothing() -> None:
     starts = _local_starts(
         [{"start": "2026-06-01T09:00:00+03:00", "end": "2026-06-01T09:00:00+03:00"}]
+    )
+    assert starts == ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"]
+
+
+def test_zero_duration_booking_inside_a_slot_removes_nothing() -> None:
+    # An empty [t, t) interval intersects nothing, even mid-slot (10:15 is inside 10:00-10:30).
+    starts = _local_starts(
+        [{"start": "2026-06-01T10:15:00+03:00", "end": "2026-06-01T10:15:00+03:00"}]
     )
     assert starts == ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"]
 
