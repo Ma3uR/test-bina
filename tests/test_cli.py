@@ -49,7 +49,7 @@ def test_stdin_input(
     assert len(json.loads(capsys.readouterr().out)) == 5
 
 
-def test_naive_booking_returns_exit_2_and_names_field(
+def test_naive_booking_succeeds_interpreted_in_teacher_tz(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     payload = {
@@ -57,10 +57,26 @@ def test_naive_booking_returns_exit_2_and_names_field(
         "bookings": [{"start": "2026-06-01T09:00:00", "end": "2026-06-01T09:30:00"}],
     }
     code = main([_write(tmp_path, payload)])
+    assert code == 0
+    out = json.loads(capsys.readouterr().out)
+    assert [s["start_local"] for s in out] == [
+        "2026-06-01T09:30:00+03:00",
+        "2026-06-01T10:00:00+03:00",
+        "2026-06-01T10:30:00+03:00",
+        "2026-06-01T11:00:00+03:00",
+        "2026-06-01T11:30:00+03:00",
+    ]
+
+
+def test_invalid_request_returns_exit_2_and_names_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    payload = {**_VALID_REQUEST, "timezone": "Europe/Nowhere"}
+    code = main([_write(tmp_path, payload)])
     assert code == 2
     err = capsys.readouterr().err
     assert "invalid request" in err
-    assert "start" in err
+    assert "timezone" in err
 
 
 def test_malformed_json_returns_exit_2(

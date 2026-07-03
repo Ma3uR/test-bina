@@ -37,6 +37,23 @@ def test_sample_scenario_returns_remaining_five_slots() -> None:
     assert slots[0].end_utc == "2026-06-01T07:00:00Z"
 
 
+def test_naive_booking_interpreted_in_teacher_timezone() -> None:
+    # The brief's original sample: naive 09:00-09:30 is interpreted as Chisinau-local
+    # and must remove the 09:00 slot, matching the brief's stated expected behavior.
+    starts = _local_starts(
+        [{"start": "2026-06-01T09:00:00", "end": "2026-06-01T09:30:00"}]
+    )
+    assert starts == ["09:30", "10:00", "10:30", "11:00", "11:30"]
+
+
+def test_naive_and_offset_aware_bookings_agree() -> None:
+    naive = _local_starts([{"start": "2026-06-01T09:00:00", "end": "2026-06-01T09:30:00"}])
+    aware = _local_starts(
+        [{"start": "2026-06-01T09:00:00+03:00", "end": "2026-06-01T09:30:00+03:00"}]
+    )
+    assert naive == aware
+
+
 def test_no_bookings_returns_all_six_slots() -> None:
     assert _local_starts([]) == ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"]
 

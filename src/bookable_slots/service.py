@@ -7,22 +7,23 @@ space, so a booking expressed in any offset compares correctly.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from .availability import CandidateSlot, expand_availability
-from .models import BookableSlotsRequest, Booking, Slot
-from .timezone import to_local_iso, to_utc_iso
+from .models import BookableSlotsRequest, Slot
+from .timezone import normalize_to_utc, to_local_iso, to_utc_iso
 
 
-def _overlaps(slot: CandidateSlot, booking: Booking) -> bool:
+def _overlaps(slot: CandidateSlot, booking_start: datetime, booking_end: datetime) -> bool:
     """Half-open overlap: true if the slot intersects the booking by any amount.
 
-    A zero-duration booking has empty extent and intersects nothing, so it never
-    blocks a slot (even when its instant falls inside one).
+    Both bounds are UTC instants. A zero-duration booking has empty extent and intersects
+    nothing, so it never blocks a slot (even when its instant falls inside one).
     """
-    if booking.start >= booking.end:
+    if booking_start >= booking_end:
         return False
-    return booking.start < slot.end and booking.end > slot.start
+    return booking_start < slot.end and booking_end > slot.start
 
 
 def get_bookable_slots(request: BookableSlotsRequest | dict[str, Any]) -> list[Slot]:
@@ -35,11 +36,16 @@ def get_bookable_slots(request: BookableSlotsRequest | dict[str, Any]) -> list[S
         request = BookableSlotsRequest.model_validate(request)
 
     tz = request.tzinfo
+    # Normalize bookings to UTC instants up front: offset-aware as-is, naive in teacher tz.
+    bookings = [
+        (normalize_to_utc(booking.start, tz), normalize_to_utc(booking.end, tz))
+        for booking in request.bookings
+    ]
     candidates = expand_availability(request)
     free = [
         candidate
         for candidate in candidates
-        if not any(_overlaps(candidate, booking) for booking in request.bookings)
+        if not any(_overlaps(candidate, start, end) for start, end in bookings)
     ]
     free.sort(key=lambda candidate: candidate.start)
 

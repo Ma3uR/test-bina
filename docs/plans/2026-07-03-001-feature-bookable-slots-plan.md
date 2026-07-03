@@ -35,7 +35,7 @@ The booking system / student-facing flow that renders "here are the times you ca
 ### Time model (the correctness spine)
 
 - **Recurring availability times are wall-clock local** (`"09:00"`), paired with the teacher's IANA timezone, and materialized to concrete UTC instants **per date**. The same wall-clock time maps to different UTC instants across a DST boundary (Europe/Chisinau: UTC+2 winter, UTC+3 summer).
-- **Bookings must be offset-aware ISO-8601** (`...+03:00` or `Z`). Naive/offset-less booking timestamps are **rejected with a clear error**, never guessed. *(User decision.)*
+- **Booking timestamps may be offset-aware or naive.** Offset-aware ISO-8601 (`...+03:00` or `Z`) is used directly; **naive** timestamps are interpreted in the teacher's IANA timezone (the same anchor as availability), so the brief's literal sample works. A booking's two ends must share the same awareness. *(Updated mid-execution: the brief's stated expected behavior for its naive sample took precedence over the earlier strict-rejection decision.)*
 - **Query range dates are timezone-less calendar dates** (`"2026-06-01"`), resolved against the teacher's IANA timezone. They are **intentionally exempt** from the offset-aware rule — a calendar date has no offset. *(Resolves the requirements-vs-query-range contradiction found in review.)*
 - **All conflict math happens in UTC-instant space.** Wall-clock is only a rule-authoring and presentation concern. A booking expressed in any offset compares correctly because both sides normalize to instants.
 
@@ -67,7 +67,7 @@ The booking system / student-facing flow that renders "here are the times you ca
 
 ### Input validation (reject early, reject clearly)
 
-- Naive booking datetime → error. Unknown/invalid IANA timezone → error. Malformed `HH:MM` → error.
+- Booking with mixed awareness (one end naive, one offset-aware) → error. Unknown/invalid IANA timezone → error. Malformed `HH:MM` → error.
 - Rule with `start >= end`, or a **midnight-crossing** rule (e.g. `22:00`–`02:00`), or `end == "24:00"` → **rejected** with a clear error. *(In-scope validation decision from review; splitting semantics for cross-midnight rules are out of scope.)*
 - Booking with `start > end` → error.
 
@@ -83,7 +83,7 @@ The booking system / student-facing flow that renders "here are the times you ca
 2. **DST spring-forward:** a rule whose window spans the Chisinau gap on 2026-03-29 drops the nonexistent candidate(s) — assert the **exact** surviving start/end UTC instants, not just a count.
 3. **DST fall-back:** a rule whose window spans the repeated hour on 2026-10-25 emits one slot per label (first occurrence) — assert the **exact** start/end UTC instants of the repeated-hour slot.
 4. **Misaligned booking:** a 09:15–09:45 booking removes both the 09:00 and 09:30 slots.
-5. **Naive rejection:** a naive booking timestamp raises an actionable validation error naming the offending field.
+5. **Naive fallback:** a naive booking timestamp is interpreted in the teacher's timezone and produces the same result as the equivalent offset-aware booking; the brief's original naive sample returns the five expected slots.
 6. **Query-date handling:** timezone-less `from`/`to` are accepted (not rejected as naive) and bound days in the teacher's timezone.
 7. **Rule validation:** `start>=end` and midnight-crossing rules are rejected with clear errors.
 8. **Determinism:** output is sorted by `start_utc` and stable across runs.
@@ -92,7 +92,7 @@ The booking system / student-facing flow that renders "here are the times you ca
 
 - **A1:** Weekly-recurring-only rule scope (richer exception model deferred).
 - **A2:** Any-overlap-blocks + `to`-inclusive boundary semantics.
-- **A3:** The brief's literal naive sample is rejected; a corrected `+03:00` sample ships in `examples/` with a note.
+- **A3 (resolved):** The brief's literal naive sample is accepted — naive booking times are interpreted in the teacher's timezone. Both `examples/sample.json` (naive) and `examples/sample_corrected.json` (offset-aware) return the same five slots.
 
 ---
 
@@ -292,6 +292,6 @@ examples/
 
 ## Open Questions
 
-- **Naive-input fallback (from product review):** the brief's caller emitted naive timestamps. Current decision rejects them. If the booking system cannot emit offset-aware ISO-8601, an alternative is to interpret naive booking timestamps in the teacher's IANA timezone (already known) rather than erroring. Confirm caller capability before locking. *(Does not block implementation — rejection is the current contract.)*
+- **Naive-input fallback (RESOLVED):** naive booking timestamps are interpreted in the teacher's IANA timezone rather than rejected, so the brief's stated expected behavior for its naive sample holds. Offset-aware bookings are still supported and preferred for cross-timezone callers.
 - **A2 boundary defaults:** confirm `to`-inclusive (vs exclusive) and any-overlap (vs. buffer-aware) before production; both are single-line changes but shift results.
 - **Fall-back second occurrence:** we emit only the earlier occurrence of a repeated hour. If a teacher genuinely wants both real hours bookable, revisit — offset-aware local labels already disambiguate them.

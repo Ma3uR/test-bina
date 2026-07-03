@@ -48,9 +48,11 @@ Exit codes: `0` success, `2` invalid input (message names the offending field), 
 
 Two example requests ship in [`examples/`](examples/):
 
-- `sample_corrected.json` — offset-aware bookings; returns the five expected slots.
-- `sample.json` — the brief's original input with **naive** timestamps; intentionally
-  **rejected** (exit `2`) to demonstrate the offset-aware contract.
+- `sample.json` — the brief's original input, with **naive** booking timestamps.
+- `sample_corrected.json` — the same request with **offset-aware** bookings.
+
+Both return the same five slots: naive booking times are interpreted in the teacher's
+timezone, offset-aware ones are used directly.
 
 ## The time-model contract
 
@@ -59,8 +61,9 @@ This is the part that makes the service correct on real-world inputs:
 - **Availability times are wall-clock local** (`"09:00"`) in the teacher's IANA timezone, and
   are materialized to concrete UTC instants **per date** — so `09:00` in Chisinau is a different
   UTC instant in summer (UTC+3) than in winter (UTC+2).
-- **Bookings must be offset-aware** ISO-8601 (`...+03:00` or `Z`). Naive timestamps are
-  **rejected** — the service never guesses which timezone a bare timestamp is in.
+- **Bookings** may be offset-aware ISO-8601 (`...+03:00` or `Z`), used directly, or
+  **naive** (`2026-06-01T09:00:00`), interpreted in the teacher's timezone — the same
+  anchor as availability. A booking's two ends must share the same awareness.
 - **Query dates** (`from`/`to`) are plain calendar dates, resolved in the teacher's timezone.
   `to` is **inclusive**.
 - All conflict math happens in **UTC-instant space**.

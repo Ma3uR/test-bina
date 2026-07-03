@@ -39,6 +39,18 @@ def materialize(day: date, hour: int, minute: int, tz: ZoneInfo) -> datetime | N
     return utc
 
 
+def normalize_to_utc(dt: datetime, tz: ZoneInfo) -> datetime:
+    """Return the UTC instant for a booking timestamp.
+
+    Offset-aware inputs are converted directly. Naive inputs are interpreted in the
+    teacher's timezone ``tz`` (the same anchor as availability), resolving any fall-back
+    ambiguity to the earlier occurrence (``fold=0``).
+    """
+    if dt.tzinfo is not None:
+        return dt.astimezone(UTC)
+    return dt.replace(tzinfo=tz, fold=0).astimezone(UTC)
+
+
 def to_utc_iso(instant: datetime) -> str:
     """Render an instant as ISO-8601 UTC with a ``Z`` suffix."""
     return instant.astimezone(UTC).isoformat().replace("+00:00", "Z")

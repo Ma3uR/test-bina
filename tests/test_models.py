@@ -32,12 +32,11 @@ def _base_request(**overrides: object) -> dict[str, object]:
     return req
 
 
-# --- Booking: offset-aware requirement (Success criterion 5) ---
+# --- Booking: offset-aware used as-is, naive accepted (interpreted in teacher tz) ---
 
-def test_naive_booking_datetime_is_rejected() -> None:
-    with pytest.raises(ValidationError) as exc:
-        Booking(start="2026-06-01T09:00:00", end="2026-06-01T09:30:00")
-    assert "start" in str(exc.value)
+def test_naive_booking_is_accepted_and_stays_naive() -> None:
+    b = Booking(start="2026-06-01T09:00:00", end="2026-06-01T09:30:00")
+    assert b.start.tzinfo is None
 
 
 def test_offset_aware_booking_parses() -> None:
@@ -48,6 +47,11 @@ def test_offset_aware_booking_parses() -> None:
 def test_zulu_booking_parses_to_utc() -> None:
     b = Booking(start="2026-06-01T09:00:00Z", end="2026-06-01T09:30:00Z")
     assert b.start.utcoffset() == timedelta(0)
+
+
+def test_mixed_awareness_booking_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        Booking(start="2026-06-01T09:00:00", end="2026-06-01T09:30:00+03:00")
 
 
 def test_booking_start_after_end_is_rejected() -> None:

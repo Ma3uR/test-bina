@@ -14,13 +14,12 @@ data. Key decisions (see the design plan):
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import (
-    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -93,15 +92,24 @@ class AvailabilityRule(BaseModel):
 
 
 class Booking(BaseModel):
-    """An existing booking. Both ends must be offset-aware ISO-8601."""
+    """An existing booking.
+
+    Timestamps may be offset-aware (used as-is) or naive (interpreted in the teacher's
+    timezone by the service). Both ends must share the same awareness so ``start <= end``
+    is meaningful.
+    """
 
     model_config = ConfigDict(frozen=True)
 
-    start: AwareDatetime
-    end: AwareDatetime
+    start: datetime
+    end: datetime
 
     @model_validator(mode="after")
-    def _start_not_after_end(self) -> Booking:
+    def _consistent_awareness_and_order(self) -> Booking:
+        if (self.start.tzinfo is None) != (self.end.tzinfo is None):
+            raise ValueError(
+                "booking start and end must both be naive or both offset-aware"
+            )
         if self.start > self.end:
             raise ValueError("booking start must not be after end")
         return self
