@@ -1,0 +1,22 @@
+{
+  "teacher_id": "t_001",
+  "timezone": "Europe/Chisinau",
+  "availability": [
+    {
+      "rule": "weekly",
+      "day_of_week": "monday",
+      "start": "09:00",
+      "end": "12:00"
+    }
+  ],
+  "bookings": [
+    {
+      "start": "2026-06-01T09:00:00",
+      "end": "2026-06-01T09:30:00"
+    }
+  ],
+  "query_range": {
+    "from": "2026-06-01",
+    "to": "2026-06-07"
+  }
+}

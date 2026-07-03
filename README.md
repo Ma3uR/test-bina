@@ -46,6 +46,12 @@ cat examples/sample_corrected.json | bookable-slots
 
 Exit codes: `0` success, `2` invalid input (message names the offending field), `1` unexpected error.
 
+Two example requests ship in [`examples/`](examples/):
+
+- `sample_corrected.json` — offset-aware bookings; returns the five expected slots.
+- `sample.json` — the brief's original input with **naive** timestamps; intentionally
+  **rejected** (exit `2`) to demonstrate the offset-aware contract.
+
 ## The time-model contract
 
 This is the part that makes the service correct on real-world inputs:
